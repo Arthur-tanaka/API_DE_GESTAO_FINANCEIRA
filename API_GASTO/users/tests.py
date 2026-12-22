@@ -27,8 +27,21 @@ class RegisterViewTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('detalhes', response.data)
+        self.assertEqual(response.data['status'], 400)
+        self.assertEqual(response.data['mensagem'], 'Requisição inválida')
+        self.assertIn('password', response.data['detalhes'])
         self.assertFalse(User.objects.filter(username='valid_user').exists())
+
+    def test_registration_rejects_existing_username(self):
+        User.objects.create_user(username='valid_user')
+        response = self.client.post(
+            self.endpoint,
+            {'username': 'valid_user', 'password': 'a-long-unique-passphrase-4729'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('username', response.data['detalhes'])
 
     def test_registration_creates_user_with_valid_password(self):
         password = 'a-long-unique-passphrase-4729'
