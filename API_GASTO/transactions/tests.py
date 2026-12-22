@@ -1,12 +1,14 @@
 from django.test import TestCase
 from rest_framework.test import APITestCase
 from django.contrib.auth.models import User
-from .models import Transaction
+from datetime import date, timedelta
+from .models import Category, Transaction
 
 class TransactionTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='testuser', password='testpass')
         self.client.force_authenticate(user=self.user)
+        self.category = Category.objects.create(user=self.user, nome='Categoria teste')
         
     #Teste de (C) criação de transação
     def test_create_transaction(self):
@@ -14,7 +16,8 @@ class TransactionTests(APITestCase):
             'nome': 'Test Transaction',
             'valor': 100.00,
             'data': '2024-01-01',
-            'tipo': 'entrada'
+            'tipo': 'entrada',
+            'category': self.category.id,
         }
         response = self.client.post('/api/transactions/', data, format='json')
         self.assertEqual(response.status_code, 201)
@@ -38,7 +41,8 @@ class TransactionTests(APITestCase):
             'nome': 'Updated Transaction',
             'valor': 150.00,
             'data': '2024-01-02',
-            'tipo': 'saida'
+            'tipo': 'saida',
+            'category': self.category.id,
         }
         response = self.client.put(f'/api/transactions/{transaction.id}/', data, format='json')
         self.assertEqual(response.status_code, 200)
@@ -72,13 +76,28 @@ class TransactionTests(APITestCase):
         data = {
             'nome': 'Future Transaction',
             'valor': 100.00,
-            'data': '2028-05-08',
+            'data': (date.today() + timedelta(days=2)).isoformat(),
             'tipo': 'entrada',
+            'category': self.category.id,
         }
         response = self.client.post('/api/transactions/', data, format='json')
         self.assertEqual(response.status_code, 400)
-        self.assertIn('data', response.data)
-        self.assertEqual(response.data['data'][0], 'A data não pode ser futura.')
+        self.assertEqual(list(response.data['detalhes']), ['data'])
+        self.assertEqual(response.data['detalhes']['data'][0], 'A data não pode ser futura.')
+
+    # Usuário não pode usar a categoria de outro usuário
+    def test_nao_pode_usar_categoria_de_outro_usuario(self):
+        user_b = User.objects.create_user(username='userb', password='testpass')
+        category_b = Category.objects.create(user=user_b, nome='Categoria B')
+        response = self.client.post('/api/transactions/', {
+            'nome': 'Test Transaction',
+            'valor': 100.00,
+            'data': '2024-01-01',
+            'tipo': 'entrada',
+            'category': category_b.id,
+        }, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('category', response.data['detalhes'])
 
 class DashboardTests(APITestCase):
     def setUp(self):

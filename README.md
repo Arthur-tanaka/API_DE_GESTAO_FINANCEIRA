@@ -3,7 +3,8 @@
 API REST para controle de finanças pessoais desenvolvida com **Django + Django REST Framework**.  
 Permite registrar entradas e saídas, calcular saldo automaticamente, filtrar transações e visualizar resumos financeiros por período.
 
-🌐 **API em produção:** [https://api-de-gestao-financeira.onrender.com](https://api-de-gestao-financeira-1.onrender.com)  
+🌐 **Aplicação (front-end):** [api-de-gestao-financeira-1.onrender.com](https://api-de-gestao-financeira-1.onrender.com/)  
+📖 **Documentação da API (Swagger):** [api-de-gestao-financeira.onrender.com/api/docs/](https://api-de-gestao-financeira.onrender.com/api/docs/)
 
 ---
 
@@ -12,12 +13,12 @@ Permite registrar entradas e saídas, calcular saldo automaticamente, filtrar tr
 ### 💳 Transações
 - Cadastro de entradas e saídas
 - Listagem, atualização e exclusão
-- Vinculação com categorias personalizadas
+- Toda transação é vinculada a uma categoria do próprio usuário
 
 ### 🔍 Filtros
 - Por tipo (`entrada` / `saida`)
 - Por data específica
-- Por intervalo de datas (`data_inicio` e `data_fim`)
+- Por intervalo de datas (`data_inicio` e `data_fim`, sempre juntos)
 - Por nome (`?search=`)
 
 ### 📊 Dashboard Financeiro
@@ -54,8 +55,8 @@ cd API_DE_GESTAO_FINANCEIRA
 
 **2. Criar e ativar o ambiente virtual do backend**
 
-Execute os comandos dentro de `API_GASTO`. O projeto usa Python 3.14 para instalar
-as dependências listadas sem precisar compilá-las no Windows.
+Execute os comandos dentro de `API_GASTO`. É necessário Python 3.12 ou superior; o
+projeto foi testado com Python 3.14.
 
 ```bash
 # Windows
@@ -132,10 +133,13 @@ estão em `API_GASTO/.env.example`.
 | POST | `/api/register/` | Criar conta | ❌ |
 | POST | `/api/token/` | Login e geração de token JWT | ❌ |
 | GET/POST | `/api/transactions/` | Listar e criar transações | ✅ |
-| GET/PUT/DELETE | `/api/transactions/{id}/` | Detalhar, atualizar e deletar | ✅ |
+| GET/PUT/PATCH/DELETE | `/api/transactions/{id}/` | Detalhar, atualizar e deletar | ✅ |
 | GET/POST | `/api/categories/` | Listar e criar categorias | ✅ |
+| GET/PUT/PATCH/DELETE | `/api/categories/{id}/` | Detalhar, atualizar e deletar categoria | ✅ |
 | GET | `/api/dashboard/` | Resumo financeiro | ✅ |
 | GET | `/api/docs/` | Documentação Swagger | ❌ |
+
+O token de acesso vale por 60 minutos. Envie-o no header `Authorization: Bearer <access>`.
 
 ### 🔍 Exemplos de Filtros
 ```
@@ -160,8 +164,10 @@ GET /api/dashboard/?data_inicio=2026-01-01&data_fim=2026-05-31
 
 ## 🧪 Testes
 
+Dentro de `API_GASTO`:
+
 ```bash
-python manage.py test transactions
+python manage.py test
 ```
 
 Cobertura atual:
@@ -170,18 +176,21 @@ Cobertura atual:
 - ✅ Isolamento de dados por usuário
 - ✅ Dashboard financeiro
 - ✅ Validação de data futura
+- ✅ Validação de categoria por dono
+- ✅ Registro de usuários e CORS
 
 ---
 
 ## 🛠️ Tecnologias
 
-- Python 3.13
+- Python 3.12+
 - Django 6.0
 - Django REST Framework
 - Simple JWT
 - drf-spectacular (Swagger)
 - PostgreSQL (produção) / SQLite (desenvolvimento)
 - Gunicorn
+- React + Vite (front-end)
 - Render (deploy)
 
 ---
